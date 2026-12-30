@@ -1,0 +1,114 @@
+name: Stage approved Vivian Cobb website
+on:
+  push:
+    branches: [migration/approved-dev-site]
+    paths: ['.github/workflows/stage-approved-website.yml']
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out destination migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: migration/approved-dev-site
+      - name: Retrieve pinned approved development files
+        uses: actions/checkout@v4
+        with:
+          repository: clarity-by-jayden/clarity-by-jayden
+          ref: e37d37ed836045049f4152382591139b1fc703d3
+          path: _approved_source
+          sparse-checkout: dev/viviancobbspeaking
+          persist-credentials: false
+      - name: Copy and check the site
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil, re, hashlib
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit, unquote, urljoin
+          root = Path.cwd()
+          source = root / '_approved_source/dev/viviancobbspeaking'
+          assert (source / 'index.html').is_file(), 'Missing approved homepage'
+          paths = sorted(p.relative_to(source) for p in source.rglob('*') if p.is_file())
+          print('Approved source files:', len(paths))
+          for path in paths:
+              dest = root / path
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source / path, dest)
+              assert hashlib.sha256(dest.read_bytes()).digest() == hashlib.sha256((source / path).read_bytes()).digest(), str(path)
+          print('All copied source bytes verified')
+          assert (root / 'CNAME').read_text().strip() == 'viviancobb.com', 'Unexpected CNAME'
+          shutil.rmtree(root / '_approved_source')
+          routes = { '/' + str(p.parent).replace('\\', '/') + '/': p for p in paths if p.name == 'index.html' and str(p.parent) != '.' }
+          old = {'/articles': '/blog/'}
+          for route in routes:
+              if route.startswith('/blog/') and route != '/blog/':
+                  old['/' + route.rstrip('/').split('/')[-1]] = route
+          for route in routes:
+              old.setdefault(route.rstrip('/'), route)
+          changed = []
+          remaining = set()
+          for path in paths:
+              if path.suffix.lower() not in ('.html','.js','.css'):
+                  continue
+              dest = root / path
+              orig = dest.read_text(encoding='utf-8')
+              data = re.sub(r'https?://(?:www\.)?claritybyjayden\.online/dev/viviancobbspeaking(?=/|["\x27?#\s])', 'https://viviancobb.com', orig, flags=re.I)
+              data = data.replace('/dev/viviancobbspeaking/', '/')
+              # Rewrite only explicit links to legacy routes that are present in the migrated site.
+              for key, value in sorted(old.items(), key=lambda z: -len(z[0])):
+                  data = re.sub(r'https?://(?:www\.)?viviancobbspeaking\.com' + re.escape(key) + r'/?(?=[#"\x27?\s<])', 'https://viviancobb.com' + value, data, flags=re.I)
+              if orig != data:
+                  dest.write_text(data, encoding='utf-8')
+                  changed.append(str(path))
+              for u in re.findall(r'https?://(?:www\.)?(?:claritybyjayden\.online|viviancobbspeaking\.com)[^"\x27\s<]*', data, re.I):
+                  remaining.add((str(path), u[:180]))
+          print('Location-adjusted files:', changed)
+          print('Remaining legacy website URLs (manual review):', sorted(remaining))
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+              def handle_starttag(self, tag, attrs):
+                  for k,v in attrs:
+                      if v and k in ('href','src','poster','action'):
+                          self.refs.append(v)
+          failures = set()
+          for path in paths:
+              if path.suffix != '.html':
+                  continue
+              parser = Links()
+              parser.feed((root/path).read_text(encoding='utf-8'))
+              base = 'https://viviancobb.com/' + path.as_posix()
+              for ref in parser.refs:
+                  if ref.startswith(('data:', 'mailto:', 'tel:', 'javascript:', '#')):
+                      continue
+                  u = urlsplit(urljoin(base, ref))
+                  if u.netloc not in ('viviancobb.com', 'www.viviancobb.com'):
+                      continue
+                  p = root / unquote(u.path).lstrip('/')
+                  if p.is_dir():
+                      p /= 'index.html'
+                  if not p.exists() and not (p/'index.html').exists() and not p.with_suffix('.html').exists():
+                      failures.add((str(path), ref))
+          print('Local broken references:', sorted(failures))
+          print('HTML pages:', sum(p.suffix == '.html' for p in paths))
+          print('Files:', len(paths))
+          print('Noindex pages:', [str(p) for p in paths if p.suffix=='.html' and re.search(r'<meta[^>]+noindex', (root/p).read_text(encoding='utf-8'), re.I)])
+          # Report all failures in logs so the staging commit can be reviewed before publish.
+          PY
+      - name: Commit migrated site on staging branch only
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --stat
+          if ! git diff --cached --quiet; then
+            git commit -m "Migrate approved Vivian Cobb development site"
+            git push origin HEAD:refs/heads/migration/approved-dev-site
+          fi
