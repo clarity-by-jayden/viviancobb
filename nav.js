@@ -2,18 +2,18 @@
   // Paths are relative to nav.js, which sits beside the homepage.
   const siteRoot = new URL('.', document.currentScript.src);
   const menuLinks = [
-    { label: 'Speaking', path: 'speaking/index.html', children: [
-      { label: 'Workshops', path: 'workshops/index.html' },
-      { label: 'Couples Cohorts', path: 'couples-cohorts/index.html' },
-      { label: 'Media Kit', path: 'media-kit/index.html' },
+    { label: 'Speaking', path: 'speaking/', children: [
+      { label: 'Workshops', path: 'workshops/' },
+      { label: 'Couples Cohorts', path: 'couples-cohorts/' },
+      { label: 'Media Kit', path: 'media-kit/' },
     ] },
-    { label: 'The Book', path: 'index.html#book' },
-    { label: 'Meet Vivian', path: 'meet-vivian/index.html' },
-    { label: 'Read & Listen', path: 'index.html#resources', children: [
-      { label: 'Articles', path: 'blog/index.html' },
+    { label: 'The Book', path: './#book' },
+    { label: 'Meet Vivian', path: 'meet-vivian/' },
+    { label: 'Read & Listen', path: './#resources', children: [
+      { label: 'Articles', path: 'blog/' },
     ] },
-    { label: 'Free Resources', path: 'free-resources/index.html' },
-    { label: 'Book Vivian', path: 'contact/index.html', button: true },
+    { label: 'Free Resources', path: 'free-resources/' },
+    { label: 'Book Vivian', path: 'contact/', button: true },
   ];
 
   const styles = document.createElement('style');
