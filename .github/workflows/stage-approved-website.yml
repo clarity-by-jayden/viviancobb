@@ -44,12 +44,13 @@ jobs:
           assert (root / 'CNAME').read_text().strip() == 'viviancobb.com', 'Unexpected CNAME'
           shutil.rmtree(root / '_approved_source')
           routes = { '/' + str(p.parent).replace('\\', '/') + '/': p for p in paths if p.name == 'index.html' and str(p.parent) != '.' }
-          old = {'/articles': '/blog/'}
+          old = {'/articles': '/blog/', '/book-vivian': '/contact/'}
           for route in routes:
               if route.startswith('/blog/') and route != '/blog/':
                   old['/' + route.rstrip('/').split('/')[-1]] = route
           for route in routes:
               old.setdefault(route.rstrip('/'), route)
+          public_pages = {'index.html', 'contact/index.html', 'couples-cohorts/index.html', 'media-kit/index.html', 'meet-vivian/index.html', 'privacy-policy/index.html', 'speaker-reel/index.html', 'speaking/index.html', 'workshops/index.html'}
           changed = []
           remaining = set()
           for path in paths:
@@ -62,6 +63,10 @@ jobs:
               # Rewrite only explicit links to legacy routes that are present in the migrated site.
               for key, value in sorted(old.items(), key=lambda z: -len(z[0])):
                   data = re.sub(r'https?://(?:www\.)?viviancobbspeaking\.com' + re.escape(key) + r'/?(?=[#"\x27?\s<])', 'https://viviancobb.com' + value, data, flags=re.I)
+              if path.as_posix() in public_pages:
+                  data = re.sub(r'<meta name="robots" content="noindex, nofollow">\s*', '', data, flags=re.I)
+              if path.as_posix() == 'documents/index.html' and not re.search(r'<meta[^>]+noindex', data, re.I):
+                  data = data.replace('<head>', '<head>\n  <meta name="robots" content="noindex, nofollow">', 1)
               if orig != data:
                   dest.write_text(data, encoding='utf-8')
                   changed.append(str(path))
@@ -99,7 +104,9 @@ jobs:
           print('HTML pages:', sum(p.suffix == '.html' for p in paths))
           print('Files:', len(paths))
           print('Noindex pages:', [str(p) for p in paths if p.suffix=='.html' and re.search(r'<meta[^>]+noindex', (root/p).read_text(encoding='utf-8'), re.I)])
-          # Report all failures in logs so the staging commit can be reviewed before publish.
+          assert not failures, 'Broken local references remain'
+          assert not remaining, 'Legacy URLs still need review'
+          (root / '.nojekyll').touch()
           PY
       - name: Commit migrated site on staging branch only
         shell: bash
