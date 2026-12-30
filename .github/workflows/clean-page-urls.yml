@@ -1,0 +1,104 @@
+name: Clean internal website URLs
+on:
+  push:
+    branches: [fix/clean-page-urls]
+    paths: ['.github/workflows/clean-page-urls.yml']
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/clean-page-urls
+      - name: Rewrite explicit index filenames in internal links
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.parse import urlsplit, urlunsplit, urljoin, unquote
+          from html.parser import HTMLParser
+          import re
+          root = Path.cwd()
+          pages = sorted(p for p in root.rglob('*.html') if '.git' not in p.parts)
+          scripts = sorted(p for p in root.rglob('*.js') if '.git' not in p.parts)
+          quoted = re.compile(r"""(?P<q>['"])(?P<url>[^'"\s<>]*?index\.html(?:[?#][^'"\s<>]*)?)(?P=q)""", re.I)
+          refresh = re.compile(r"""(?P<prefix>;\s*url\s*=\s*)(?P<url>[^'"\s<>]+?index\.html(?:[?#][^'"\s<>]*)?)(?=['"\s<>]|$)""", re.I)
+          unquoted = re.compile(r"""(?P<prefix>\b(?:href|src|action)\s*=\s*)(?P<url>[^'"\s<>]+?index\.html(?:[?#][^'"\s<>]*)?)(?=[\s<>]|$)""", re.I)
+          def clean(value):
+              try:
+                  u = urlsplit(value)
+              except ValueError:
+                  return value
+              if u.scheme not in ('', 'https', 'http') or (u.netloc and u.netloc.lower() not in ('viviancobb.com', 'www.viviancobb.com')):
+                  return value
+              if u.path.lower() != 'index.html' and not u.path.lower().endswith('/index.html'):
+                  return value
+              return urlunsplit((u.scheme, u.netloc, u.path[:-len('index.html')] or './', u.query, u.fragment))
+          def replace_quoted(m):
+              return m['q'] + clean(m['url']) + m['q']
+          def replace_other(m):
+              return m['prefix'] + clean(m['url'])
+          total = 0
+          for path in pages + scripts:
+              raw = path.read_text(encoding='utf-8')
+              data = quoted.sub(replace_quoted, raw)
+              data = refresh.sub(replace_other, data)
+              data = unquoted.sub(replace_other, data)
+              if raw != data:
+                  before = sum(clean(m['url']) != m['url'] for m in quoted.finditer(raw))
+                  before += sum(clean(m['url']) != m['url'] for m in refresh.finditer(raw))
+                  before += sum(clean(m['url']) != m['url'] for m in unquoted.finditer(raw))
+                  total += before
+                  print(f'{path.relative_to(root)}: {before} link(s) adjusted')
+                  path.write_text(data, encoding='utf-8')
+          print('Total adjusted internal references:', total)
+          leftovers = []
+          for path in pages + scripts:
+              raw = path.read_text(encoding='utf-8')
+              for pattern in (quoted, refresh, unquoted):
+                  for m in pattern.finditer(raw):
+                      if clean(m['url']) != m['url']:
+                          leftovers.append((str(path.relative_to(root)), m['url']))
+          print('Remaining explicit internal index links:', leftovers)
+          assert not leftovers
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = []
+              def handle_starttag(self, tag, attrs):
+                  for k,v in attrs:
+                      if v and k in ('href','src','poster','action'):
+                          self.refs.append(v)
+          failures = set()
+          for path in pages:
+              parser = Links()
+              parser.feed(path.read_text(encoding='utf-8'))
+              base = 'https://viviancobb.com/' + path.relative_to(root).as_posix()
+              for ref in parser.refs:
+                  if ref.startswith(('data:', 'mailto:', 'tel:', 'javascript:', '#')):
+                      continue
+                  u = urlsplit(urljoin(base, ref))
+                  if u.netloc not in ('viviancobb.com','www.viviancobb.com'):
+                      continue
+                  f = root / unquote(u.path).lstrip('/')
+                  if f.is_dir():
+                      f /= 'index.html'
+                  if not f.exists() and not (f/'index.html').exists() and not f.with_suffix('.html').exists():
+                      failures.add((str(path.relative_to(root)), ref))
+          print('Broken local references:', sorted(failures))
+          assert not failures
+          assert (root/'CNAME').read_text().strip() == 'viviancobb.com'
+          assert total > 0
+          PY
+      - name: Commit only the link changes
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- '*.html' '*.js'
+          git diff --cached --stat
+          git commit -m "Use clean directory URLs across the website"
+          git push origin HEAD:refs/heads/fix/clean-page-urls
