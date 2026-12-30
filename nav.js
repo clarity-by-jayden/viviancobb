@@ -47,6 +47,9 @@
   `;
   document.head.append(styles);
 
+  // Remove the unwanted controls on the two stage-reel banners; keep playback behavior intact.
+  document.querySelectorAll('#reel-motion-toggle, #speaking-reel-toggle').forEach(button => button.remove());
+
   function pagePath(url) {
     return url.pathname.replace(/\/index\.html$/, '/').replace(/\/$/, '');
   }
