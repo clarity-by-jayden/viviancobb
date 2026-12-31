@@ -139,7 +139,7 @@ ul{padding-left:1.25em}
   <a class="button skip" href="#main">Skip to content</a>
   <dialog class="cookie-notice" id="cookie-notice" aria-labelledby="cookie-title" aria-describedby="cookie-description">
     <h2 id="cookie-title" tabindex="-1" autofocus>Cookie preferences</h2>
-    <p id="cookie-description">This site remembers your choice in this browser. Analytics is disabled on this preview. You can change or review your choice anytime in Cookie settings.</p>
+    <p id="cookie-description">We use optional Google Analytics cookies to understand how visitors use this website. Analytics is loaded only if you accept. You can change your choice at any time in Cookie settings.</p>
     <div class="cookie-actions">
       <button class="button" type="button" data-cookie-choice="rejected">Reject optional cookies</button>
       <button class="button" type="button" data-cookie-choice="accepted">Accept optional cookies</button>
@@ -181,11 +181,11 @@ ul{padding-left:1.25em}
       <h3>How we remember your choice</h3>
       <p>This site saves your Cookie settings choice in this browser’s local storage. This is separate from an analytics cookie. The choice stays in the browser until you change it or clear your site data.</p>
       <h3>Optional analytics</h3>
-      <p>Google Analytics 4 (GA4) is planned for the live site. This preview does not load Google Analytics or send analytics data to Google.</p>
-      <p>Once GA4 is enabled, we plan to use it to understand which pages people visit, how they find the site, and how they interact with it. We’ll use those reports to improve the site. Google Analytics may process information such as pages visited, referring sources, approximate location, browser and device details, and a randomly assigned browser identifier.</p>
-      <p>We plan to load GA4 only after you accept optional analytics. When active, GA4 can use cookies such as <code>_ga</code> and <code>_ga_&lt;container-id&gt;</code> to tell browsers and sessions apart. See <a href="https://support.google.com/analytics/answer/11397207?hl=en">Google’s GA4 cookie documentation</a> and <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> for more information.</p>
+      <p>We use Google Analytics 4 (GA4) on the live site only if you accept optional cookies.</p>
+      <p>We use GA4 to understand which pages people visit, how they find the site, and how they interact with it. We use those reports to improve the site. Google Analytics may process information such as pages visited, referring sources, approximate location, browser and device details, and a randomly assigned browser identifier.</p>
+      <p>GA4 is loaded only after you accept optional analytics. When active, GA4 can use cookies such as <code>_ga</code> and <code>_ga_&lt;container-id&gt;</code> to tell browsers and sessions apart. See <a href="https://support.google.com/analytics/answer/11397207?hl=en">Google’s GA4 cookie documentation</a> and <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> for more information.</p>
       <h3>Changing your choice</h3>
-      <p>Use <button class="cookie-settings" type="button" aria-controls="cookie-notice" hidden>Cookie settings</button> to review or change your choice. You can also open Cookie settings from the footer on any page. You can clear cookies and site data through your browser settings.</p>
+      <p>Use <button class="cookie-settings" type="button" aria-controls="cookie-notice" hidden>Cookie settings</button> to review or change your choice. You can also open Cookie settings from the footer on any page. Rejecting optional cookies stops analytics and removes our GA4 cookies. You can also clear cookies and site data through your browser settings.</p>
     </section>
     <section aria-labelledby="passwords"><h2 id="passwords">User names and passwords</h2>
       <p>If any area of the website requires a password, keep it private and sign out when you’ve finished using the protected area.</p>
@@ -219,66 +219,7 @@ ul{padding-left:1.25em}
     </div>
   </footer>
   <script>
-const cookieNotice = document.querySelector('#cookie-notice');
-const cookieSettings = document.querySelectorAll('.cookie-settings');
-const cookieTitle = document.querySelector('#cookie-title');
-const cookieChoices = cookieNotice.querySelectorAll('[data-cookie-choice]');
-const cookiePreferenceKey = 'vivian-cookie-preference';
-let cookieSettingsTrigger = null;
-
-function readCookiePreference() {
-  try {
-    return localStorage.getItem(cookiePreferenceKey);
-  } catch {
-    return null;
-  }
-}
-
-function chooseCookiePreference(choice) {
-  try {
-    localStorage.setItem(cookiePreferenceKey, choice);
-  } catch {
-    // The choice still dismisses the notice if browser storage is disabled.
-  }
-  cookieNotice.close();
-}
-
-cookieSettings.forEach(button => {
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    cookieSettingsTrigger = button;
-    cookieNotice.showModal();
-  });
-});
-const cookiePreference = readCookiePreference();
-if (cookiePreference !== 'accepted' && cookiePreference !== 'rejected') {
-  cookieNotice.showModal();
-}
-
-cookieChoices.forEach(button => {
-  button.addEventListener('click', () => chooseCookiePreference(button.dataset.cookieChoice));
-});
-
-cookieNotice.addEventListener('keydown', event => {
-  if (event.key !== 'Tab') return;
-
-  const firstChoice = cookieChoices[0];
-  const lastChoice = cookieChoices[cookieChoices.length - 1];
-  const focused = document.activeElement;
-
-  if (event.shiftKey && (focused === firstChoice || focused === cookieTitle)) {
-    event.preventDefault();
-    lastChoice.focus();
-  } else if (!event.shiftKey && focused === lastChoice) {
-    event.preventDefault();
-    firstChoice.focus();
-  }
-});
-
-cookieNotice.addEventListener('close', () => {
-  cookieSettingsTrigger?.focus();
-  cookieSettingsTrigger = null;
-});
+// Cookie preferences and analytics are handled by nav.js.
 
 
   

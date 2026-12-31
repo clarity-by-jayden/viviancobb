@@ -1,3 +1,129 @@
+// Google Analytics and shared optional-cookie controls.
+// Previous preview-only choices are deliberately not treated as analytics consent.
+(() => {
+  const measurementId = 'G-9VGBDRYKBB';
+  const preferenceKey = 'vivian-analytics-preference-v1';
+  const disableKey = 'ga-disable-' + measurementId;
+  let started = false;
+  let choice = null;
+  try { choice = localStorage.getItem(preferenceKey); } catch {}
+  window[disableKey] = choice !== 'accepted';
+
+  const production = /^(www\.)?viviancobb\.com$/i.test(location.hostname);
+  function startAnalytics() {
+    if (started || !production) return;
+    started = true;
+    window[disableKey] = false;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    // Keep campaign attribution, but omit other query parameters and fragments.
+    const page = new URL(location.href);
+    for (const key of [...page.searchParams.keys()]) {
+      if (!/^(utm_source|utm_medium|utm_campaign|utm_id|utm_term|utm_content)$/i.test(key)) page.searchParams.delete(key);
+    }
+    page.hash = '';
+    const config = {
+      page_location: page.href,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    };
+    if (document.referrer) {
+      try {
+        const referrer = new URL(document.referrer);
+        referrer.search = '';
+        referrer.hash = '';
+        config.page_referrer = referrer.href;
+      } catch {}
+    }
+    window.gtag('config', measurementId, config);
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+    document.head.append(script);
+  }
+
+  function clearAnalyticsCookies() {
+    const names = document.cookie.split(';').map(cookie => cookie.trim().split('=')[0])
+      .filter(name => /^_ga(?:_|$)/.test(name));
+    for (const name of names) {
+      document.cookie = name + '=; Max-Age=0; Path=/';
+      document.cookie = name + '=; Max-Age=0; Path=/; Domain=viviancobb.com';
+    }
+  }
+
+  const styles = document.createElement('style');
+  styles.textContent = `
+    .cookie-settings:not([hidden]) { cursor:pointer; color:inherit; font:inherit; text-decoration:underline; background:none; border:0; padding:0; }
+    #cookie-notice { box-sizing:border-box; width:min(560px,calc(100% - 2rem)); max-height:calc(100% - 2rem); margin:auto; padding:1.5rem; border:1px solid #bbc3c8; border-radius:12px; background:#fff; color:#1c3b4a; box-shadow:0 10px 40px #1c3b4a30; font-family:inherit; }
+    #cookie-notice::backdrop { background:#1c3b4a40; }
+    #cookie-notice h2 { font-size:1.65rem; margin:0 0 .6rem; }
+    #cookie-notice p { margin:0 0 1rem; line-height:1.5; }
+    #cookie-notice .cookie-actions { display:flex; gap:.65rem; flex-wrap:wrap; }
+    #cookie-notice .cookie-actions button { font:inherit; font-weight:700; background:#1c3b4a; color:white; border:1px solid #1c3b4a; padding:.7rem 1rem; border-radius:6px; cursor:pointer; }
+    #cookie-notice button:focus-visible, .cookie-settings:focus-visible { outline:3px solid #1b9aa3; outline-offset:3px; }
+  `;
+  document.head.append(styles);
+  let notice = document.getElementById('cookie-notice');
+  if (!notice) {
+    notice = document.createElement('dialog');
+    notice.id = 'cookie-notice';
+    notice.className = 'cookie-notice';
+    notice.setAttribute('aria-labelledby', 'cookie-title');
+    notice.setAttribute('aria-describedby', 'cookie-description');
+    notice.innerHTML = '<h2 id="cookie-title" tabindex="-1">Cookie preferences</h2><p id="cookie-description"></p><div class="cookie-actions"><button class="button" type="button" data-cookie-choice="rejected">Reject optional cookies</button><button class="button" type="button" data-cookie-choice="accepted">Accept optional cookies</button></div>';
+    document.body.append(notice);
+  }
+  notice.querySelector('#cookie-description').textContent = 'We use optional Google Analytics cookies to understand how visitors use this website. Analytics is loaded only if you accept. You can change your choice at any time in Cookie settings.';
+  if (!document.querySelector('.cookie-settings')) {
+    const footer = document.querySelector('.footer-links') || document.querySelector('footer') || document.body;
+    const button = document.createElement('button');
+    button.className = 'cookie-settings';
+    button.type = 'button';
+    button.textContent = 'Cookie settings';
+    button.setAttribute('aria-controls', 'cookie-notice');
+    footer.append(button);
+  }
+  let trigger = null;
+  function openNotice(from) {
+    trigger = from || null;
+    if (!notice.open) notice.showModal();
+  }
+  for (const button of document.querySelectorAll('.cookie-settings')) {
+    button.hidden = false;
+    button.addEventListener('click', () => openNotice(button));
+  }
+  for (const button of notice.querySelectorAll('[data-cookie-choice]')) {
+    button.addEventListener('click', () => {
+      choice = button.dataset.cookieChoice;
+      try { localStorage.setItem(preferenceKey, choice); } catch {}
+      notice.close();
+      if (choice === 'accepted') startAnalytics();
+      else {
+        window[disableKey] = true;
+        clearAnalyticsCookies();
+        // Stop any already loaded analytics runtime after a withdrawal.
+        if (started) location.reload();
+      }
+    });
+  }
+  notice.addEventListener('close', () => {
+    trigger?.focus();
+    trigger = null;
+  });
+  notice.addEventListener('cancel', event => {
+    if (choice !== 'accepted' && choice !== 'rejected') event.preventDefault();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === preferenceKey || event.key === null) location.reload();
+  });
+  if (choice === 'accepted') startAnalytics();
+  else {
+    clearAnalyticsCookies();
+    if (choice !== 'rejected') openNotice();
+  }
+})();
+
 (() => {
   // Paths are relative to nav.js, which sits beside the homepage.
   const siteRoot = new URL('.', document.currentScript.src);

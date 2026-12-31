@@ -167,7 +167,7 @@ ul{padding-left:1.25em}
   <a class="button skip" href="#main">Skip to content</a>
   <dialog class="cookie-notice" id="cookie-notice" aria-labelledby="cookie-title" aria-describedby="cookie-description">
     <h2 id="cookie-title" tabindex="-1" autofocus>Cookie preferences</h2>
-    <p id="cookie-description">This site remembers your choice in this browser. Analytics is disabled on this preview. You can change or review your choice anytime in Cookie settings.</p>
+    <p id="cookie-description">We use optional Google Analytics cookies to understand how visitors use this website. Analytics is loaded only if you accept. You can change your choice at any time in Cookie settings.</p>
     <div class="cookie-actions">
       <button class="button" type="button" data-cookie-choice="rejected">Reject optional cookies</button>
       <button class="button" type="button" data-cookie-choice="accepted">Accept optional cookies</button>
@@ -242,65 +242,7 @@ ul{padding-left:1.25em}
     </div>
   </footer>
   <script>
-const cookieNotice = document.querySelector('#cookie-notice');
-const cookieSettings = document.querySelector('.cookie-settings');
-const cookieTitle = document.querySelector('#cookie-title');
-const cookieChoices = cookieNotice.querySelectorAll('[data-cookie-choice]');
-const cookiePreferenceKey = 'vivian-cookie-preference';
-let openedFromCookieSettings = false;
-
-function readCookiePreference() {
-  try {
-    return localStorage.getItem(cookiePreferenceKey);
-  } catch {
-    return null;
-  }
-}
-
-function chooseCookiePreference(choice) {
-  try {
-    localStorage.setItem(cookiePreferenceKey, choice);
-  } catch {
-    // The choice still dismisses the notice if browser storage is disabled.
-  }
-  cookieNotice.close();
-}
-
-cookieSettings.hidden = false;
-const cookiePreference = readCookiePreference();
-if (cookiePreference !== 'accepted' && cookiePreference !== 'rejected') {
-  cookieNotice.showModal();
-}
-
-cookieSettings.addEventListener('click', () => {
-  openedFromCookieSettings = true;
-  cookieNotice.showModal();
-});
-
-cookieChoices.forEach(button => {
-  button.addEventListener('click', () => chooseCookiePreference(button.dataset.cookieChoice));
-});
-
-cookieNotice.addEventListener('keydown', event => {
-  if (event.key !== 'Tab') return;
-
-  const firstChoice = cookieChoices[0];
-  const lastChoice = cookieChoices[cookieChoices.length - 1];
-  const focused = document.activeElement;
-
-  if (event.shiftKey && (focused === firstChoice || focused === cookieTitle)) {
-    event.preventDefault();
-    lastChoice.focus();
-  } else if (!event.shiftKey && focused === lastChoice) {
-    event.preventDefault();
-    firstChoice.focus();
-  }
-});
-
-cookieNotice.addEventListener('close', () => {
-  if (openedFromCookieSettings) cookieSettings.focus();
-  openedFromCookieSettings = false;
-});
+// Cookie preferences and analytics are handled by nav.js.
 
 
   </script>
