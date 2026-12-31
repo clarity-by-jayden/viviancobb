@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1C3B4A">
-  <meta name="description" content="Free quizzes, check-ins, and practical tools from Vivian Cobb to help you have more open conversations about money and relationships.">
+  <meta name="description" content="Free resources from Vivian Cobb — coming soon.">
   <title>Free Resources | Vivian Cobb</title>
   <link rel="preload" as="image" href="../media-kit/assets/horizontal-logo.webp">
   <script src="../nav.js" defer></script>
@@ -88,51 +88,16 @@
     <div class="wrap hero-inner">
       <div>
         <h1 id="page-title">Free resources</h1>
-        <p class="hero-copy">Explore quizzes, check-ins, and practical tools to help you understand your relationship with money and start more open conversations.</p>
+        
       </div>
-      <aside class="hero-aside"><p>Start wherever feels right. You can use these resources on your own, then decide what you want to bring into a conversation with someone else.</p></aside>
+      
     </div>
   </section>
   <main class="wrap">
-    <section aria-labelledby="resources-heading">
-      <div class="section-heading">
-        <h2 id="resources-heading">Tools to help you move forward</h2>
-        <p>Each resource offers a different way to reflect, learn, or take one small next step.</p>
-      </div>
-      <div class="resource-grid">
-        <article class="resource-card">
-          <div class="resource-art resource-art--violet"><span>Interactive quiz</span></div>
-          <div class="resource-body">
-            <p class="resource-kind">Relationships &amp; money</p>
-            <h3>Financial Role Quiz</h3>
-            <p>Explore whether you tend to lead or learn in your relationship's financial life, and get a practical prompt for starting the exchange of information.</p>
-            <a class="button" href="../financial-role-quiz.html">Take the quiz</a>
-          </div>
-        </article>
-        <article class="resource-card">
-          <div class="resource-art resource-art--rose"><div class="guide-cover-preview"><span>A free guide from Vivian Cobb</span><strong>The Top 10 Money Conversation Mistakes</strong><small>Speaker, author and conversation facilitator</small></div></div>
-          <div class="resource-body">
-            <p class="resource-kind">Money conversations</p>
-            <h3>Top 10 Money Conversation Mistakes</h3>
-            <p>A concise guide highlighting ten common mistakes in money conversations.</p>
-            <button class="button" id="open-guide-signup" type="button">Get the free guide</button>
-          </div>
-        </article>
-      </div>
-      <aside class="book-note"><p>These resources support reflection and conversation. They are not a substitute for professional financial, legal, or therapeutic advice.</p></aside>
+    <section class="section-heading" aria-labelledby="resources-heading">
+      <h2 id="resources-heading">Resources coming soon</h2>
     </section>
   </main>
-  <dialog class="signup-dialog" id="guide-signup" aria-labelledby="signup-title">
-    <div class="signup-dialog-inner">
-      <div class="signup-dialog-head">
-        <div><h2 id="signup-title">Get the free guide</h2><p>Enter your email in the form below to receive <em>The Top 10 Money Conversation Mistakes</em>.</p></div>
-        <button class="dialog-close" id="close-guide-signup" type="button" aria-label="Close sign-up form">×</button>
-      </div>
-      <div class="signup-frame-shell">
-        <iframe class="signup-frame" data-tally-src="https://tally.so/embed/6DkZXA?alignLeft=1&amp;hideTitle=1&amp;transparentBackground=1&amp;dynamicHeight=1" loading="lazy" width="100%" height="200" frameborder="0" marginheight="0" marginwidth="0" title="Sign up to receive Top 10 Money Conversation Mistakes"></iframe>
-      </div>
-    </div>
-  </dialog>
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <div><a class="footer-logo" href="../" aria-label="Vivian Cobb Speaking home"><img src="../media-kit/assets/horizontal-logo.webp" alt="Vivian Cobb" width="505" height="148"></a><p>Keynote Speaker &amp; Award-Winning Author · Colorado Springs, Colorado</p></div>
@@ -143,31 +108,6 @@
       </nav>
     </div>
   </footer>
-  <script>
-    (()=>{
-      const dialog=document.getElementById('guide-signup');
-      const iframe=dialog.querySelector('iframe[data-tally-src]');
-      const openButton=document.getElementById('open-guide-signup');
-      const closeButton=document.getElementById('close-guide-signup');
-      let tallyScriptLoading=false;
-      function loadTally(){
-        if(window.Tally){window.Tally.loadEmbeds();return}
-        if(tallyScriptLoading)return;
-        tallyScriptLoading=true;
-        const script=document.createElement('script');
-        script.src='https://tally.so/widgets/embed.js';
-        script.async=true;
-        script.onload=()=>window.Tally&&window.Tally.loadEmbeds();
-        document.body.appendChild(script);
-      }
-      openButton.addEventListener('click',()=>{
-        dialog.showModal();
-        loadTally();
-        closeButton.focus();
-      });
-      closeButton.addEventListener('click',()=>dialog.close());
-      dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
-    })();
-  </script>
+
 </body>
 </html>
